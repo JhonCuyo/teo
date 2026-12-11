@@ -1,0 +1,25 @@
+@startuml mvc
+title Arquitectura MVC - flujo de registro de salida y alerta
+actor "Bodeguero" as U
+participant "VentanaPrincipal\n(Vista)" as V
+participant "InventarioController\n(Controlador)" as C
+participant "ServicioInventario\n(Facade - Modelo)" as S
+participant "FabricaMovimiento\n(Factory)" as F
+participant "Inventario\n(Modelo)" as I
+
+U -> V : Selecciona item, cantidad\ny pulsa "Registrar salida"
+V -> C : registrarSalida(codigo, cantidad)
+C -> S : registrarSalida(codigo, cantidad)
+S -> F : crearSalida(codigo, cantidad)
+F --> S : Movimiento
+S -> I : aplicar(movimiento)
+I --> S : Item actualizado
+alt stock <= stock minimo
+  S -> C : onStockBajo(item)  [IObservadorStock]
+  C -> V : emit alertaStockBajo(mensaje)
+  V -> U : Muestra alerta y resalta fila
+end
+C -> V : emit inventarioActualizado()
+V -> C : filasInventario()
+V -> U : Tabla actualizada
+@enduml
