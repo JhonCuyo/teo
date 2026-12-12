@@ -1,0 +1,86 @@
+@startuml clases
+skinparam classAttributeIconSize 0
+title Diagrama de clases - Inventario y Alertas de Stock
+
+package "Modelo (C++20 puro)" {
+  class Item {
+    - codigo_ : string
+    - nombre_ : string
+    - stock_ : int
+    - stockMinimo_ : int
+    + aumentar(cantidad : int)
+    + disminuir(cantidad : int)
+    + estaBajoMinimo() : bool
+  }
+  enum TipoMovimiento {
+    Entrada
+    Salida
+  }
+  class Movimiento <<struct>> {
+    + id : int
+    + codigoItem : string
+    + tipo : TipoMovimiento
+    + cantidad : int
+    + fecha : time_point
+  }
+  class FabricaMovimiento <<Factory>> {
+    - siguienteId_ : int
+    + crearEntrada(codigo, cantidad) : Movimiento
+    + crearSalida(codigo, cantidad) : Movimiento
+  }
+  class Inventario {
+    - items_ : map<string, Item>
+    - historial_ : vector<Movimiento>
+    + registrarItem(item : Item)
+    + buscar(codigo) : Item
+    + aplicar(mov : Movimiento) : Item
+    + listarItems() : vector<Item>
+  }
+  interface IObservadorStock {
+    + onStockBajo(item : Item)
+  }
+  class ServicioInventario <<Facade>> {
+    + registrarItem(codigo, nombre, stock, minimo)
+    + registrarEntrada(codigo, cantidad)
+    + registrarSalida(codigo, cantidad)
+    + agregarObservador(obs : IObservadorStock)
+    + items() : vector<Item>
+    - verificarAlerta(item : Item)
+  }
+}
+
+package "Controlador (Qt)" {
+  class InventarioController <<QObject>> {
+    + registrarItem(codigo, nombre, stock, minimo)
+    + registrarSalida(codigo, cantidad)
+    + filasInventario() : QList<QStringList>
+    + onStockBajo(item : Item)
+    .. signals ..
+    inventarioActualizado()
+    alertaStockBajo(mensaje)
+    errorOperacion(mensaje)
+  }
+}
+
+package "Vista (Qt Widgets)" {
+  class VentanaPrincipal <<QMainWindow>> {
+    - tabla_ : QTableWidget
+    - lstAlertas_ : QListWidget
+    - alPulsarRegistrarItem()
+    - alPulsarRegistrarSalida()
+    - refrescarTabla()
+    - mostrarAlerta(mensaje)
+  }
+}
+
+Movimiento --> TipoMovimiento
+Inventario "1" *-- "0..*" Item
+Inventario "1" *-- "0..*" Movimiento
+FabricaMovimiento ..> Movimiento : <<create>>
+ServicioInventario *-- Inventario
+ServicioInventario *-- FabricaMovimiento
+ServicioInventario o-- "0..*" IObservadorStock
+IObservadorStock <|.. InventarioController
+InventarioController --> ServicioInventario
+VentanaPrincipal --> InventarioController
+@enduml

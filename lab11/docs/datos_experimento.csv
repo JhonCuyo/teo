@@ -1,0 +1,3 @@
+﻿Metodo,Hilos,Items_Procesados,Tiempo_ms,Mejora_Porcentaje,Condiciones_Carrera
+Secuencial,1,50000,23.6792,0.00,0
+Concurrente_Async,4,50000,13.3398,43.6645,0
